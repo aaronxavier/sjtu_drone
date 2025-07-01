@@ -70,12 +70,12 @@ class TeleopNode(Node):
         5 	TRIGGERRIGHT
         """
         linear_vec = Vector3()
-        linear_vec.x = msg.axes[1]
-        linear_vec.y = msg.axes[0]
-        linear_vec.z = msg.axes[3]
+        linear_vec.x = msg.axes[3]
+        linear_vec.y = msg.axes[2]
+        linear_vec.z = msg.axes[1]
 
         angular_vec = Vector3()
-        angular_vec.z = msg.axes[2]
+        angular_vec.z = msg.axes[0]
 
         self.cmd_vel_publisher.publish(Twist(linear=linear_vec, angular=angular_vec))
 
