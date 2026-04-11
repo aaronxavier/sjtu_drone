@@ -65,7 +65,7 @@ def generate_launch_description():
     )
 
     def launch_gzclient(context, *args, **kwargs):
-        if context.launch_configurations.get('use_gui') == 'false':
+        if context.launch_configurations.get('use_gui') == 'true':
             return [IncludeLaunchDescription(
                 PythonLaunchDescriptionSource(
                     os.path.join(pkg_gazebo_ros, 'launch', 'gzclient.launch.py')

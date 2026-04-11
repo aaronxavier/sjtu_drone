@@ -98,6 +98,18 @@ def generate_launch_description():
             description='If provided, sets the fixed frame in RViz.'
         ),
 
+        DeclareLaunchArgument(
+            'use_gui',
+            default_value='false',
+            description='Whether to launch Gazebo GUI (gzclient)'
+        ),
+
+        DeclareLaunchArgument(
+            'world',
+            default_value='',
+            description='Full path to world file to load'
+        ),
+
         OpaqueFunction(
             function=rviz_node_generator,
             kwargs={'rviz_path': rviz_path},
@@ -107,7 +119,11 @@ def generate_launch_description():
         IncludeLaunchDescription(
             PythonLaunchDescriptionSource(
                 os.path.join(sjtu_drone_bringup_path, 'launch', 'sjtu_drone_gazebo.launch.py')
-            )
+            ),
+            launch_arguments={
+                'use_gui': LaunchConfiguration('use_gui'),
+                'world': LaunchConfiguration('world'),
+            }.items()
         ),
 
         Node(
