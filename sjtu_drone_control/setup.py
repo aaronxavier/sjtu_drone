@@ -1,11 +1,11 @@
-from setuptools import setup
+from setuptools import setup, find_packages
 
 package_name = 'sjtu_drone_control'
 
 setup(
     name=package_name,
     version='0.0.0',
-    packages=[package_name],
+    packages=find_packages(),
     data_files=[
         ('share/ament_index/resource_index/packages',
             ['resource/' + package_name]),
@@ -23,7 +23,8 @@ setup(
             'teleop = sjtu_drone_control.teleop:main',
             'teleop_joystick = sjtu_drone_control.teleop_joystick:main',
             'open_loop_control = sjtu_drone_control.open_loop_control:main',
-            'drone_position_control = sjtu_drone_control.drone_position_control:main'
+            'drone_position_control = sjtu_drone_control.drone_position_control:main',
+            'waypoint_mission = sjtu_drone_control.waypoint_mission:main'
         ],
     },
 )

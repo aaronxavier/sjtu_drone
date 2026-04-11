@@ -24,6 +24,16 @@ class TeleopNode(Node):
     def __init__(self) -> None:
         super().__init__('teleop_node')
 
+        # Declare and get parameters
+        self.declare_parameter('deadzone', 0.1)
+        self.declare_parameter('input_mode', 'xinput')  # 'xinput' for Xbox or 'dinput' for Logitech
+        
+        self.deadzone = self.get_parameter('deadzone').value
+        self.input_mode = self.get_parameter('input_mode').value.lower()
+        
+        self.get_logger().info(f'Joystick deadzone set to: {self.deadzone}')
+        self.get_logger().info(f'Input mode: {self.input_mode} (use "xinput" for Xbox, "dinput" for Logitech)')
+
         # Subscribers
         self.create_subscription(Joy, 'joy', self.joy_callback, 0)
 
@@ -31,6 +41,15 @@ class TeleopNode(Node):
         self.cmd_vel_publisher = self.create_publisher(Twist, 'cmd_vel', 10)
         self.takeoff_publisher = self.create_publisher(Empty, 'takeoff', 10)
         self.land_publisher = self.create_publisher(Empty, 'land', 10)
+
+    def apply_deadzone(self, value: float) -> float:
+        """
+        Apply deadzone to joystick axis value.
+        Values within the deadzone are set to 0.0
+        """
+        if abs(value) < self.deadzone:
+            return 0.0
+        return value
 
     def joy_callback(self, msg: Joy) -> None:
         """
@@ -60,22 +79,39 @@ class TeleopNode(Node):
         19 	PADDLE4 (Lower right, facing the back of the controller if present)
         20 	TOUCHPAD (If present. Button status only)
 
-        AXES
-        ----
-        0 	LEFTX
-        1 	LEFTY
-        2 	RIGHTX
-        3 	RIGHTY
-        4 	TRIGGERLEFT
-        5 	TRIGGERRIGHT
+        AXES (varies by controller mode)
+        ------------------------------
+        XInput (Xbox controllers):
+        0 	Left Stick X (angular yaw)
+        1 	Left Stick Y (vertical up/down)
+        2 	Left Trigger (LT)
+        3 	Right Stick X (strafe left/right)
+        4 	Right Stick Y (forward/back)
+        5 	Right Trigger (RT)
+        
+        DirectInput (Logitech/older controllers):
+        0 	Left Stick X (angular yaw)
+        1 	Left Stick Y (vertical up/down)
+        2 	Right Stick X (strafe left/right)
+        3 	Right Stick Y (forward/back)
+        4-5	Various (triggers/other)
         """
+        # Apply deadzone to all axes to prevent drift
         linear_vec = Vector3()
-        linear_vec.x = msg.axes[3]
-        linear_vec.y = msg.axes[2]
-        linear_vec.z = msg.axes[1]
-
         angular_vec = Vector3()
-        angular_vec.z = msg.axes[0]
+        
+        if self.input_mode == 'xinput':
+            # Xbox controller mapping (XInput)
+            linear_vec.x = self.apply_deadzone(msg.axes[4])   # Right Stick Y - forward/back
+            linear_vec.y = self.apply_deadzone(msg.axes[3])   # Right Stick X - left/right strafe
+            linear_vec.z = self.apply_deadzone(msg.axes[1])   # Left Stick Y - up/down
+            angular_vec.z = self.apply_deadzone(msg.axes[0])  # Left Stick X - yaw rotation
+        else:
+            # DirectInput (Logitech) mapping
+            linear_vec.x = self.apply_deadzone(msg.axes[3])   # Right Stick Y - forward/back
+            linear_vec.y = self.apply_deadzone(msg.axes[2])   # Right Stick X - left/right strafe
+            linear_vec.z = self.apply_deadzone(msg.axes[1])   # Left Stick Y - up/down
+            angular_vec.z = self.apply_deadzone(msg.axes[0])  # Left Stick X - yaw rotation
 
         self.cmd_vel_publisher.publish(Twist(linear=linear_vec, angular=angular_vec))
 

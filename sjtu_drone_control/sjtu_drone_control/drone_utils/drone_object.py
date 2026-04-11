@@ -12,6 +12,7 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
+import rclpy
 from rclpy.node import Node
 from std_msgs.msg import Empty, Bool, Int8, String
 from geometry_msgs.msg import Twist, Pose, Vector3
@@ -39,24 +40,24 @@ class DroneObject(Node):
 
         self.logger = self.get_logger()
 
-        # Publishers
-        self.pubTakeOff = self.create_publisher(Empty, '~/takeoff', 1024)
-        self.pubLand = self.create_publisher(Empty, '~/land', 1024)
-        self.pubReset = self.create_publisher(Empty, '~/reset', 1024)
-        self.pubPosCtrl = self.create_publisher(Bool, '~/posctrl', 1024)
-        self.pubCmd = self.create_publisher(Twist, '~/cmd_vel', 1024)
-        self.pubVelMode = self.create_publisher(Bool, '~/dronevel_mode', 1024)
+        # Publishers (use namespace-relative topics, not node-relative)
+        self.pubTakeOff = self.create_publisher(Empty, 'takeoff', 1024)
+        self.pubLand = self.create_publisher(Empty, 'land', 1024)
+        self.pubReset = self.create_publisher(Empty, 'reset', 1024)
+        self.pubPosCtrl = self.create_publisher(Bool, 'posctrl', 1024)
+        self.pubCmd = self.create_publisher(Twist, 'cmd_vel', 1024)
+        self.pubVelMode = self.create_publisher(Bool, 'dronevel_mode', 1024)
 
         # Subscribers
-        self.sub_sonar = self.create_subscription(Range, '~/sonar', self.cb_sonar, 1024)
-        self.sub_imu = self.create_subscription(Range, '~/imu', self.cb_imu, 1024)
-        self.sub_front_img = self.create_subscription(Image, '~/front/image_raw',
+        self.sub_sonar = self.create_subscription(Range, 'sonar', self.cb_sonar, 1024)
+        self.sub_imu = self.create_subscription(Range, 'imu', self.cb_imu, 1024)
+        self.sub_front_img = self.create_subscription(Image, 'front/image_raw',
                                                       self.cb_front_img, 1024)
-        self.sub_bottom_img = self.create_subscription(Image, '~/bottom/image_raw',
+        self.sub_bottom_img = self.create_subscription(Image, 'bottom/image_raw',
                                                        self.cb_bottom_img, 1024)
-        self.sub_gt_pose = self.create_subscription(Pose, '~/gt_pose', self.cb_gt_pose, 1024)
-        self.sub_state = self.create_subscription(Int8, '~/state', self.cb_state, 1024)
-        self.sub_cmd_mode = self.create_subscription(String, '~/cmd_mode', self.cb_cmd_mode, 1024)
+        self.sub_gt_pose = self.create_subscription(Pose, 'gt_pose', self.cb_gt_pose, 1024)
+        self.sub_state = self.create_subscription(Int8, 'state', self.cb_state, 1024)
+        self.sub_cmd_mode = self.create_subscription(String, 'cmd_mode', self.cb_cmd_mode, 1024)
 
         self._sonar = Range()
         self._imu = Imu()
@@ -64,8 +65,12 @@ class DroneObject(Node):
         self._bottom_img = Image()
         self._gt_pose = Pose()
 
-        while self.pubTakeOff.get_subscription_count() == 0:
+        # Wait for drone to spawn (with proper spinning to allow discovery)
+        count = 0
+        while self.pubTakeOff.get_subscription_count() == 0 and count < 100:
             self.logger.info("Waiting for drone to spawn", throttle_duration_sec=1)
+            rclpy.spin_once(self, timeout_sec=0.1)
+            count += 1
 
     @property
     def state(self):

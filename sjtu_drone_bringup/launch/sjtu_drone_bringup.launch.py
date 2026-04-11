@@ -88,7 +88,7 @@ def generate_launch_description():
     return LaunchDescription([
         DeclareLaunchArgument(
             "controller",
-            default_value="keyboard",
+            default_value="joystick",
             description="Type of controller: keyboard (default) or joystick",
         ),
 
