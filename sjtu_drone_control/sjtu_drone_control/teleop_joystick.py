@@ -99,7 +99,11 @@ class TeleopNode(Node):
         # Apply deadzone to all axes to prevent drift
         linear_vec = Vector3()
         angular_vec = Vector3()
-        
+
+        min_axes = 5 if self.input_mode == 'xinput' else 4
+        if len(msg.axes) < min_axes:
+            return  # non-gamepad HID device (e.g. keyboard system control), skip
+
         if self.input_mode == 'xinput':
             # Xbox controller mapping (XInput)
             linear_vec.x = self.apply_deadzone(msg.axes[4])   # Right Stick Y - forward/back
